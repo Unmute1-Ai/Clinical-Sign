@@ -45,7 +45,7 @@ test('local-first: support.js references no network APIs and stays synchronous',
 });
 
 test('boundary UI: every data-action is inside the communication-only allowlist', () => {
-  const ALLOWED = new Set(['send', 'confirm', 'discard', 'switch-channel', 'start-demo']);
+  const ALLOWED = new Set(['send', 'confirm', 'discard', 'switch-channel', 'start-demo', 'download-transcript']);
   const html = read('index.html');
   const actions = [...html.matchAll(/data-action\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]);
   assert.ok(actions.length > 0, 'expected data-action controls in index.html');

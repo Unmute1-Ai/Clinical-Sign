@@ -92,6 +92,47 @@ export function createEncounter({ confidenceThreshold = 0.7 } = {}) {
   };
 }
 
+const CHANNEL_LABELS = { asl: 'ASL', text: 'Text', speech: 'Speech', sign: 'Sign' };
+
+function confidenceLabel(entry) {
+  return entry.confidence === 1 ? 'human-confirmed' : `confidence ${entry.confidence.toFixed(2)}`;
+}
+
+// Pure transcript serialization for the one-click download. `text` yields a
+// human-readable plain-text rendering; `json` yields the exact committed
+// entries (same shape the engine keeps) so the download round-trips.
+export function serializeTranscript(entries, { format = 'text' } = {}) {
+  if (format === 'json') {
+    const json = JSON.stringify(
+      entries.map(({ id, channel, content, confidence, status }) => ({
+        id,
+        channel,
+        content,
+        confidence,
+        status,
+      })),
+      null,
+      2
+    );
+    return json ? `${json}\n` : '';
+  }
+  if (format !== 'text') {
+    throw new TypeError(`unknown transcript format: ${format}`);
+  }
+  if (entries.length === 0) return '';
+  const lines = [
+    'Clinical Sign transcript',
+    `${entries.length} committed ${entries.length === 1 ? 'entry' : 'entries'}`,
+    '',
+  ];
+  entries.forEach((entry, i) => {
+    lines.push(`[${i + 1}] ${CHANNEL_LABELS[entry.channel]} · ${confidenceLabel(entry)}`);
+    lines.push(entry.content);
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
 // Scripted demo utterances with fixed confidences, so the demo deterministically
 // shows both sides of the gate. An `intent` field exercises the boundary guard
 // visibly: guardIntent() rejects it before anything reaches the engine.
@@ -147,6 +188,7 @@ if (typeof document !== 'undefined') {
     status: document.getElementById('demo-status'),
     transcript: document.getElementById('transcript'),
     transcriptEmpty: document.getElementById('transcript-empty'),
+    downloadButtons: [...document.querySelectorAll('[data-action="download-transcript"]')],
     review: document.getElementById('review-queue'),
     reviewEmpty: document.getElementById('review-empty'),
     signDisplay: document.getElementById('sign-display'),
@@ -155,7 +197,6 @@ if (typeof document !== 'undefined') {
     channelButtons: [...document.querySelectorAll('[data-action="switch-channel"]')],
   };
 
-  const CHANNEL_LABELS = { asl: 'ASL', text: 'Text', speech: 'Speech', sign: 'Sign' };
   const DEMO_TAG = 'Simulated demo recognition — not a live ASL/speech model.';
 
   function setStatus(message, tone = 'info') {
@@ -176,6 +217,8 @@ if (typeof document !== 'undefined') {
     const items = encounter.transcript;
     els.transcript.textContent = '';
     els.transcriptEmpty.hidden = items.length > 0;
+    // Nothing committed yet → nothing to download, so the affordance is off.
+    for (const button of els.downloadButtons) button.disabled = items.length === 0;
     for (const entry of items) {
       const li = document.createElement('li');
       li.className = 'entry';
@@ -314,6 +357,31 @@ if (typeof document !== 'undefined') {
     setStatus('Discarded — removed from review.', 'info');
   }
 
+  // Client-side blob download: the transcript never leaves the tab until the
+  // user clicks, matching the local-first footer promise.
+  const TRANSCRIPT_DOWNLOADS = {
+    text: { extension: 'txt', mimeType: 'text/plain' },
+    json: { extension: 'json', mimeType: 'application/json' },
+  };
+
+  function downloadTranscript(format) {
+    const spec = TRANSCRIPT_DOWNLOADS[format];
+    if (!spec) throw new TypeError(`unknown transcript format: ${format}`);
+    const blob = new Blob([serializeTranscript(encounter.transcript, { format })], {
+      type: spec.mimeType,
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `clinical-sign-transcript.${spec.extension}`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setStatus(`Transcript downloaded as .${spec.extension}.`, 'ok');
+  }
+
   let demoTimer = null;
 
   function stepDemo() {
@@ -346,6 +414,7 @@ if (typeof document !== 'undefined') {
     else if (action === 'confirm') confirmReview(target.dataset.id);
     else if (action === 'discard') discardReview(target.dataset.id);
     else if (action === 'start-demo') toggleDemo();
+    else if (action === 'download-transcript') downloadTranscript(target.dataset.format);
   });
 
   renderAll();
