@@ -4,6 +4,7 @@ import {
   createEncounter,
   guardIntent,
   createDemoRecognizer,
+  serializeTranscript,
   PROHIBITED_INTENTS,
   CHANNELS,
 } from '../support.js';
@@ -159,4 +160,41 @@ test('demo script stays inside the engine contract and shows both sides of the g
   assert.ok(script.some((u) => u.confidence >= 0.7), 'at least one would commit');
   assert.ok(script.some((u) => u.confidence < 0.7), 'at least one needs review');
   assert.ok(script.some((u) => u.intent), 'at least one exercises the boundary guard');
+});
+
+test('serializeTranscript text format includes every channel and entry content', () => {
+  const enc = createEncounter({});
+  enc.submit({ channel: 'asl', content: 'Please schedule a follow-up visit for Tuesday.', confidence: 0.93 });
+  enc.submit({ channel: 'speech', content: 'Where is the pharmacy?', confidence: 0.88 });
+  enc.submit({ channel: 'text', content: 'Thank you for seeing me today.', confidence: 1 });
+  const text = serializeTranscript(enc.transcript, { format: 'text' });
+  assert.match(text, /3 committed entries/);
+  for (const label of ['ASL', 'Speech', 'Text']) {
+    assert.ok(text.includes(label), `text transcript missing channel label ${label}`);
+  }
+  for (const entry of enc.transcript) {
+    assert.ok(text.includes(entry.content), 'text transcript missing entry content');
+  }
+  assert.match(text, /confidence 0\.93/);
+  assert.match(text, /human-confirmed/);
+});
+
+test('serializeTranscript JSON option round-trips the exact committed entries', () => {
+  const enc = createEncounter({});
+  enc.submit({ channel: 'asl', content: 'Where is the pharmacy?', confidence: 0.88 });
+  const { id } = enc.submit({ channel: 'text', content: 'never mind', confidence: 0.2 });
+  enc.confirm(id);
+  const parsed = JSON.parse(serializeTranscript(enc.transcript, { format: 'json' }));
+  assert.deepEqual(parsed, enc.transcript);
+  assert.equal(parsed.length, 2);
+});
+
+test('serializeTranscript: empty transcript serializes to empty string; unknown format throws', () => {
+  const enc = createEncounter({});
+  assert.equal(serializeTranscript(enc.transcript, { format: 'text' }), '');
+  assert.equal(serializeTranscript([], { format: 'json' }), '[]\n');
+  assert.throws(
+    () => serializeTranscript(enc.transcript, { format: 'pdf' }),
+    (err) => err instanceof TypeError && /unknown transcript format/.test(err.message)
+  );
 });
