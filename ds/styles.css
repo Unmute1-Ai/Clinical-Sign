@@ -1,5 +1,7 @@
 /* Clinical Sign — shared styles.
-   Tokens first, then base, layout, components, and accessibility states. */
+   Tokens first, then base, layout, components, and accessibility states.
+   Absorbed from the demo stylesheet and extended for the three-stage
+   encounter app (intake form, camera stage, handoff preview). */
 
 :root {
   --bg: #f4f6f8;
@@ -71,18 +73,25 @@ h1 {
   border-block: 1px solid var(--border);
 }
 
+/* One stage shows at a time; the switcher mirrors the session state machine. */
+.stage-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 0;
+}
+
+.stage-switcher button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
 main {
   display: grid;
   gap: 1.25rem;
   padding: 1.25rem;
   max-width: 70rem;
-}
-
-@media (min-width: 52rem) {
-  main {
-    grid-template-columns: 3fr 2fr;
-    align-items: start;
-  }
 }
 
 section,
@@ -91,10 +100,6 @@ section,
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem;
-}
-
-.outbox section {
-  margin-bottom: 1rem;
 }
 
 .channel-switcher {
@@ -118,11 +123,16 @@ button:hover {
   border-color: var(--accent);
 }
 
-.channel-switcher button[aria-pressed="true"],
-#demo-toggle[aria-pressed="true"] {
+.channel-switcher button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
+}
+
+.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 :focus-visible {
@@ -130,28 +140,94 @@ button:hover {
   outline-offset: 2px;
 }
 
-.panel h2,
-.demo h2 {
+.stage-panel h2,
+.panel h3 {
   margin-top: 0;
   font-size: 1.05rem;
 }
 
-.video-placeholder {
+/* ------------------------------------------------------------------ */
+/* Intake form                                                        */
+/* ------------------------------------------------------------------ */
+
+.intake-form {
   display: grid;
-  place-items: center;
-  min-height: 9rem;
-  margin: 0 0 1rem;
-  padding: 1rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  color: var(--muted);
-  text-align: center;
+  gap: 0.25rem;
+  max-width: 40rem;
 }
 
-.video-placeholder p {
-  margin: 0;
-  font-size: 2.5rem;
+.intake-form fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
 }
+
+.intake-form legend {
+  padding: 0 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+label.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0.35rem 0;
+  font-weight: normal;
+}
+
+label.check input {
+  width: auto;
+}
+
+label.consent {
+  font-weight: 600;
+  margin-block: 0.75rem;
+}
+
+.intake-form button[type="submit"] {
+  justify-self: start;
+}
+
+/* ------------------------------------------------------------------ */
+/* Camera stage                                                       */
+/* ------------------------------------------------------------------ */
+
+.camera-stage {
+  position: relative;
+  max-width: 32rem;
+  aspect-ratio: 4 / 3;
+  background: #10181f;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.camera-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* mirror the preview to match user expectation */
+}
+
+.camera-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1); /* mirror the overlay with the video */
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Transcript / review / handoff                                      */
+/* ------------------------------------------------------------------ */
 
 textarea,
 input[type="text"] {
@@ -172,12 +248,6 @@ label {
 .hint {
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-.mic-affordance {
-  margin: 0.5rem 0;
-  font-size: 2.5rem;
-  text-align: center;
 }
 
 #sign-display {
@@ -273,20 +343,32 @@ button:disabled:hover {
   font-style: italic;
 }
 
-#demo-status[data-tone="ok"] {
+.handoff-preview {
+  overflow-x: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+
+#status[data-tone="ok"] {
   color: var(--ok);
 }
 
-#demo-status[data-tone="warn"] {
+#status[data-tone="warn"] {
   color: var(--warn);
 }
 
-#demo-status[data-tone="blocked"] {
+#status[data-tone="error"],
+#status[data-tone="blocked"] {
   color: var(--blocked);
   font-weight: 700;
 }
 
-#demo-status[data-tone="working"] {
+#status[data-tone="info"] {
   color: var(--muted);
 }
 

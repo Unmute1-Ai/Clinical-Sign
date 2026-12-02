@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Clinical Sign — encounter demo</title>
+  <title>Clinical Sign — encounter app</title>
   <link rel="stylesheet" href="ds/styles.css">
 </head>
 <body>
@@ -12,109 +12,188 @@
   <header>
     <h1>Clinical Sign</h1>
     <p class="disclaimer">
-      Product incubator demo — not a medical device, certified interpreter,
-      diagnostic system, or production health-system integration.
+      Product incubator — not a medical device, certified interpreter,
+      diagnostic system, or production health-system integration. Sign
+      recognition is model-confidence fingerspelling, not certified
+      interpretation.
     </p>
   </header>
 
   <p id="scope-banner" class="scope-banner" role="note" aria-live="polite">
-    Communication only — this demo cannot change health records, treatment, insurance, or orders.
+    Communication only — this app cannot change health records, treatment, insurance, or orders.
   </p>
 
+  <nav class="stage-switcher" role="group" aria-label="Encounter stage" aria-describedby="scope-banner">
+    <button type="button" data-action="switch-stage" data-stage="intake" aria-pressed="true">1 · Intake</button>
+    <button type="button" data-action="switch-stage" data-stage="communication" aria-pressed="false">2 · Communicate</button>
+    <button type="button" data-action="switch-stage" data-stage="handoff" aria-pressed="false">3 · Handoff</button>
+  </nav>
+
   <main id="main">
-    <section class="channels" aria-label="Communication channels">
+    <!-- ============================================================= -->
+    <!-- Stage 1: intake                                                -->
+    <!-- ============================================================= -->
+    <section class="stage-panel" data-stage-panel="intake" aria-labelledby="intake-h">
+      <h2 id="intake-h">Intake</h2>
+      <p class="hint">
+        Everything you type here stays in this tab. Labels are free text —
+        they land in the handoff document, never in a health record.
+      </p>
+      <form id="intake-form" class="intake-form">
+        <label for="patient-label">Patient label</label>
+        <input id="patient-label" name="patientLabel" type="text" autocomplete="off" placeholder="e.g. Patient A">
+
+        <label for="provider-label">Provider label</label>
+        <input id="provider-label" name="providerLabel" type="text" autocomplete="off" placeholder="e.g. Dr. B">
+
+        <label for="visit-context">Visit context</label>
+        <textarea id="visit-context" name="visitContext" rows="2" placeholder="e.g. Follow-up, medication questions"></textarea>
+
+        <fieldset>
+          <legend>Communication preferences</legend>
+          <label class="check">
+            <input id="pref-sign-display" name="signDisplay" type="checkbox" checked>
+            Show the last committed message in large sign display
+          </label>
+          <label class="check">
+            <input id="pref-tts" name="tts" type="checkbox">
+            Read committed messages aloud (text-to-speech)
+          </label>
+        </fieldset>
+
+        <label class="check consent">
+          <input id="consent-checkbox" name="consentAcknowledged" type="checkbox">
+          I understand this tool assists communication only — it cannot change
+          records, treatment, insurance, or orders — and I choose to proceed.
+        </label>
+
+        <button type="submit" data-action="start-communication">Start communication</button>
+        <p id="intake-error" class="empty" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <!-- ============================================================= -->
+    <!-- Stage 2: communication                                         -->
+    <!-- ============================================================= -->
+    <section class="stage-panel" data-stage-panel="communication" aria-labelledby="comm-h" hidden>
+      <h2 id="comm-h">Communication</h2>
+
       <div class="channel-switcher" role="group" aria-label="Choose a channel">
-        <button type="button" data-action="switch-channel" data-channel="asl" aria-pressed="true">ASL video</button>
+        <button type="button" data-action="switch-channel" data-channel="sign" aria-pressed="true">Sign (camera)</button>
         <button type="button" data-action="switch-channel" data-channel="text" aria-pressed="false">Text</button>
         <button type="button" data-action="switch-channel" data-channel="speech" aria-pressed="false">Speech</button>
-        <button type="button" data-action="switch-channel" data-channel="sign" aria-pressed="false">Sign display</button>
+        <button type="button" data-action="switch-channel" data-channel="display" aria-pressed="false">Sign display</button>
       </div>
 
-      <div class="panel" data-panel="asl" aria-label="ASL video panel">
-        <h2>ASL video panel</h2>
-        <figure class="video-placeholder">
-          <p aria-hidden="true">🤟</p>
-          <figcaption>
-            No camera is accessed in this demo. Capture simulates ASL
-            recognition of a scripted utterance at a fixed confidence.
-          </figcaption>
-        </figure>
-        <button type="button" data-action="send" data-channel="asl">Capture (simulated ASL recognition)</button>
+      <div class="panel" data-panel="sign" aria-label="Sign capture panel">
+        <h3>Sign capture</h3>
+        <p class="hint">
+          Model-confidence recognition of a small fingerspelled set
+          (A, B, I, L, V, W, Y, 5). Hold a handshape steady to send it.
+          This is not certified interpretation.
+        </p>
+        <div class="camera-stage">
+          <video id="camera-video" playsinline muted></video>
+          <canvas id="camera-overlay" width="640" height="480" aria-hidden="true"></canvas>
+        </div>
+        <p id="camera-status" role="status" aria-live="polite">Camera is off.</p>
+        <p id="camera-candidate" role="status" aria-live="polite"></p>
+        <div class="row" role="group" aria-label="Camera controls">
+          <button type="button" data-action="start-camera">Start camera</button>
+          <button type="button" data-action="stop-camera" hidden>Stop camera</button>
+        </div>
       </div>
 
       <div class="panel" data-panel="text" hidden aria-label="Text panel">
-        <h2>Text</h2>
+        <h3>Text</h3>
         <label for="text-input">Type what you want to say</label>
         <textarea id="text-input" rows="3" placeholder="e.g. Please schedule a follow-up visit."></textarea>
         <button type="button" data-action="send" data-channel="text">Send text</button>
       </div>
 
       <div class="panel" data-panel="speech" hidden aria-label="Speech panel">
-        <h2>Speech</h2>
+        <h3>Speech</h3>
         <p class="hint">
-          No microphone is accessed. Listen simulates speech recognition of a
-          scripted utterance at a fixed confidence.
+          Uses your browser's built-in speech recognition. The final
+          transcript goes through the same confidence gate as every channel.
         </p>
-        <p class="mic-affordance" aria-hidden="true">🎤</p>
-        <button type="button" data-action="send" data-channel="speech">Listen (simulated speech recognition)</button>
+        <p id="speech-unsupported" class="empty" role="status" aria-live="polite" hidden>
+          Speech recognition is not supported in this browser. Please use the
+          text channel instead.
+        </p>
+        <button type="button" data-action="start-speech">Listen</button>
       </div>
 
-      <div class="panel" data-panel="sign" hidden aria-label="Visual and sign display">
-        <h2>Visual / sign display</h2>
+      <div class="panel" data-panel="display" hidden aria-label="Visual and sign display">
+        <h3>Sign display</h3>
         <p class="hint">Shows the most recently committed message in a large visual format.</p>
         <div id="sign-display" role="status" aria-live="polite">Nothing committed yet.</div>
       </div>
 
-      <section class="demo" aria-label="Simulated recognition demo">
-        <h2>Simulated recognition demo</h2>
-        <p class="hint">
-          Runs a scripted loop of utterances at fixed confidences so both sides
-          of the confidence gate can be seen.
-          Simulated demo recognition — not a live ASL/speech model.
-        </p>
-        <button type="button" id="demo-toggle" data-action="start-demo" aria-pressed="false">Start demo</button>
-        <p id="demo-status" role="status" aria-live="polite"></p>
+      <section class="outbox" aria-label="Transcript and review">
+        <section aria-labelledby="transcript-h">
+          <h3 id="transcript-h">Transcript</h3>
+          <p class="hint">
+            Entries appear only when recognition confidence is at or above 0.7,
+            or a human confirms them from review.
+          </p>
+          <p id="transcript-empty" class="empty">No committed messages yet.</p>
+          <ol id="transcript"></ol>
+          <div class="transcript-actions" role="group" aria-label="Download the transcript">
+            <button type="button" data-action="download-transcript" data-format="text" disabled>
+              Download transcript (.txt)
+            </button>
+            <button type="button" data-action="download-transcript" data-format="json" disabled>
+              Download transcript (.json)
+            </button>
+          </div>
+        </section>
+
+        <section aria-labelledby="review-h">
+          <h3 id="review-h">Needs review</h3>
+          <p class="hint">
+            Low-confidence input waits here — never in the transcript. Confirm it
+            (optionally editing the text first) or discard it.
+          </p>
+          <p id="review-empty" class="empty">Nothing needs review.</p>
+          <ol id="review-queue"></ol>
+        </section>
       </section>
+
+      <button type="button" class="primary" data-action="start-handoff">Go to handoff</button>
     </section>
 
-    <section class="outbox" aria-label="Transcript and review">
-      <section aria-labelledby="transcript-h">
-        <h2 id="transcript-h">Transcript</h2>
-        <p class="hint">
-          Entries appear only when recognition confidence is at or above 0.7,
-          or a human confirms them from review.
-        </p>
-        <p id="transcript-empty" class="empty">No committed messages yet.</p>
-        <ol id="transcript"></ol>
-        <div class="transcript-actions" role="group" aria-label="Download the transcript">
-          <button type="button" data-action="download-transcript" data-format="text" disabled>
-            Download transcript (.txt)
-          </button>
-          <button type="button" data-action="download-transcript" data-format="json" disabled>
-            Download transcript (.json)
-          </button>
-        </div>
-      </section>
-
-      <section aria-labelledby="review-h">
-        <h2 id="review-h">Needs review</h2>
-        <p class="hint">
-          Low-confidence input waits here — never in the transcript. Confirm it
-          (optionally editing the text first) or discard it.
-        </p>
-        <p id="review-empty" class="empty">Nothing needs review.</p>
-        <ol id="review-queue"></ol>
-      </section>
+    <!-- ============================================================= -->
+    <!-- Stage 3: handoff                                               -->
+    <!-- ============================================================= -->
+    <section class="stage-panel" data-stage-panel="handoff" aria-labelledby="handoff-h" hidden>
+      <h2 id="handoff-h">Handoff</h2>
+      <p class="hint">
+        Built from committed messages and intake context only. Review-queue
+        items never appear. Download the document — nothing is stored or sent
+        anywhere.
+      </p>
+      <div id="handoff-empty" class="empty" hidden>
+        Nothing to hand off yet — go back and commit at least one message.
+      </div>
+      <pre id="handoff-preview" class="handoff-preview" aria-label="Handoff preview"></pre>
+      <div class="row" role="group" aria-label="Handoff actions">
+        <button type="button" data-action="download-handoff" data-format="text">Download handoff (.txt)</button>
+        <button type="button" data-action="download-handoff" data-format="json">Download handoff (.json)</button>
+        <button type="button" data-action="back-to-communication">Back to communication</button>
+        <button type="button" data-action="end-session">End session</button>
+      </div>
     </section>
   </main>
 
   <footer>
     <p class="hint">
-      Local-first demo: no network requests; state lives in this tab for the
-      session and nowhere else.
+      Local-first: no network requests leave this tab; state lives in this tab
+      for the session and nowhere else.
     </p>
+    <p id="status" role="status" aria-live="polite"></p>
   </footer>
 
-  <script type="module" src="support.js"></script>
+  <script type="module" src="js/ui/app.js"></script>
 </body>
 </html>
