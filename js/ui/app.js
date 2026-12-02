@@ -193,6 +193,10 @@ const ACTIONS = {
   'end-session': () => {
     camera.stop();
     session.end();
+    // Local-first means nothing survives the session — including the intake
+    // form fields on a shared workstation.
+    els.intakeForm.reset();
+    els.intakeError.hidden = true;
     setStatus('Session ended. Everything was cleared from this tab.', 'ok');
     renderStage();
   },
@@ -203,6 +207,9 @@ document.addEventListener('click', (event) => {
   if (!target) return;
   const handler = ACTIONS[target.dataset.action];
   if (!handler) return;
+  // A data-action submit button (the intake form's "Start communication")
+  // must run its handler, not reload the page via native form submission.
+  if (target.type === 'submit') event.preventDefault();
   handler(target);
 });
 
