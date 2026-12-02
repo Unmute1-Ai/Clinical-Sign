@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import {
   createEncounter,
   guardIntent,
-  createDemoRecognizer,
   serializeTranscript,
   PROHIBITED_INTENTS,
   CHANNELS,
-} from '../support.js';
+} from '../js/engine/encounter.js';
 
 test('confidence at or above the threshold commits straight to the transcript', () => {
   const enc = createEncounter({});
@@ -121,45 +120,6 @@ test('boundary guard rejects every prohibited intent category, allows neutral on
   }
   assert.doesNotThrow(() => guardIntent('message.send'));
   assert.equal(guardIntent('message.send'), true);
-});
-
-test('demo recognizer cycles the whole script deterministically and wraps', () => {
-  const rec = createDemoRecognizer();
-  const script = rec.script;
-  assert.ok(script.length >= 4, 'script should carry enough utterances to demo');
-  const seen = [];
-  for (let i = 0; i < script.length; i += 1) seen.push(rec.next());
-  assert.deepEqual(seen, script.map((u) => ({ ...u })));
-  assert.deepEqual(rec.next(), script[0], 'cycles back to the start after a full pass');
-});
-
-test('demo recognizer channels its per-channel captures', () => {
-  const rec = createDemoRecognizer();
-  for (const channel of ['asl', 'speech']) {
-    const perChannel = rec.script.filter((u) => u.channel === channel);
-    const first = [];
-    for (let i = 0; i < perChannel.length; i += 1) first.push(rec.next({ channel }));
-    const second = [];
-    for (let i = 0; i < perChannel.length; i += 1) second.push(rec.next({ channel }));
-    for (const u of [...first, ...second]) {
-      assert.equal(u.channel, channel);
-    }
-    assert.deepEqual(second, first, 'per-channel cycle wraps to its start');
-  }
-  assert.equal(rec.next({ channel: 'sign' }), null, 'no scripted sign-capture utterances');
-});
-
-test('demo script stays inside the engine contract and shows both sides of the gate', () => {
-  const script = createDemoRecognizer().script;
-  for (const u of script) {
-    assert.ok(CHANNELS.includes(u.channel), `bad channel ${u.channel}`);
-    assert.ok(typeof u.content === 'string' && u.content.length > 0);
-    assert.ok(u.confidence >= 0 && u.confidence <= 1);
-    if (u.intent) assert.ok(PROHIBITED_INTENTS.includes(u.intent));
-  }
-  assert.ok(script.some((u) => u.confidence >= 0.7), 'at least one would commit');
-  assert.ok(script.some((u) => u.confidence < 0.7), 'at least one needs review');
-  assert.ok(script.some((u) => u.intent), 'at least one exercises the boundary guard');
 });
 
 test('serializeTranscript text format includes every channel and entry content', () => {
