@@ -1,6 +1,6 @@
 # Production Readiness
 
-**Current status: incubator.** The first runnable local-first client and CI are in place (see [README — Run](README.md#run)); there is still no deployable production artifact.
+**Current status: incubator.** A runnable local-first encounter client (live sign/text/speech channels, intake → communication → handoff), checksum-verified vendored models, and CI with lint are in place (see [README — Run](README.md#run)); there is still no deployable production artifact.
 
 Required before production-candidate status:
 - [x] Runnable application committed
@@ -8,7 +8,7 @@ Required before production-candidate status:
 - [ ] Accessibility test plan
 - [ ] ASL/communication benchmark with versioned evidence
 - [ ] Privacy/data-flow model
-- [ ] Model/component provenance
-- [ ] Human review for uncertainty
-- [ ] Explicit health-domain authorization boundaries
+- [x] Model/component provenance (pinned MediaPipe runtime + model, SHA-256 manifest, enforced by the invariant suite)
+- [x] Human review for uncertainty (0.7 confidence gate; review queue with confirm/edit/discard; review items excluded from handoff exports)
+- [x] Explicit health-domain authorization boundaries (`guardIntent` + prohibited-intent list + action allowlist + live scope banner, all test-enforced)
 - [ ] Security policy and deployment guide

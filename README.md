@@ -6,7 +6,7 @@
 
 Clinical Sign is a Unmute1AI product track focused on making patient-provider communication more accessible through ASL, text, speech, and visual interaction.
 
-> **Status: product incubator.** This repository contains product documentation and a local-first demo client (see [Run](#run)). It is not a medical device, certified interpreter, diagnostic system, or production health-system integration.
+> **Status: product incubator.** This repository contains product documentation and a local-first encounter client (see [Run](#run)). It is not a medical device, certified interpreter, diagnostic system, or production health-system integration.
 
 ## Intended boundary
 
@@ -23,23 +23,30 @@ Those actions require separate authenticated systems and explicit authorization.
 
 The client is local-first and dependency-free: plain HTML/CSS/ES modules, no build step, no runtime network calls. State lives in the tab for the session and nowhere else.
 
-1. Serve the repository root with any static server:
+1. Start the dev server (Node 20 or later):
    ```sh
-   python3 -m http.server 8000
+   npm run dev
    ```
 2. Open <http://localhost:8000/> in a browser.
 
-Recognition in the client is simulated and visibly labeled — "Simulated demo recognition — not a live ASL/speech model." No live ASL/speech understanding is claimed anywhere.
+A session runs intake → communication → structured handoff. The communication stage offers three channels feeding the same confidence gate and human-review queue:
 
-### Tests
+- **Sign (camera):** MediaPipe Tasks Hand Landmarker, loaded same-origin from `vendor/mediapipe/` (checksum-verified — no CDN), drives a small geometric fingerspelling classifier. Candidates are **model-confidence recognition, never certified interpretation**; low-confidence handshapes land in the review queue, not the transcript.
+- **Speech:** the Web Speech API where available; browsers without it show an honest degradation notice and route to text.
+- **Text:** typed input, committed at full confidence as human-typed.
 
-Node 20 or later; zero dev dependencies:
+The handoff export (.txt/.json) carries intake context and committed entries only — nothing pending review, and no clinical-authority action of any kind.
+
+### Tests and lint
+
+Node 20 or later:
 
 ```sh
-node --test test/encounter.test.js test/invariants.test.js
+npm test    # engine, session, handoff, capture, and invariant suites
+npm run lint
 ```
 
-The suites cover the confidence gate, the human review transitions, the boundary guard, and two static invariants: the three app files load no cross-origin resources, and every UI action stays inside the communication-only allowlist. CI runs them on Node 20 and 22.
+The invariant suite is the boundary's enforcement mechanism: no cross-origin loads, no network APIs, async confined to model loading and capture, every UI action inside the communication-only allowlist, the scope banner live-announced on all three stages, no demo symbols, and every vendored asset matching its SHA-256 manifest. CI runs lint and all suites on Node 20 and 22.
 
 ## Production path
 
