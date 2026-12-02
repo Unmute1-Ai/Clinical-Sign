@@ -2,8 +2,13 @@
   "name": "clinical-sign",
   "private": true,
   "type": "module",
-  "description": "Local-first, zero-dependency demo client for the Clinical Sign encounter concept.",
+  "description": "Local-first, zero-dependency clinical encounter app: live sign (camera), text, and speech channels from intake to structured handoff.",
   "scripts": {
-    "test": "node --test test/encounter.test.js test/invariants.test.js"
+    "dev": "node scripts/dev-server.mjs",
+    "lint": "eslint .",
+    "test": "node --test test/encounter.test.js test/session.test.js test/handoff.test.js test/capture.test.js test/invariants.test.js"
+  },
+  "devDependencies": {
+    "eslint": "^9.17.0"
   }
 }
